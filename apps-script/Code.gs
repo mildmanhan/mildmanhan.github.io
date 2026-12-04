@@ -115,28 +115,39 @@ function book_(b) {
     return { ok: false, error: '시간대를 1개 이상 골라 주세요' };
   }
 
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    times.sort();
-    const id = Utilities.getUuid().slice(0, 8);
-    const phoneFmt = phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
-    // appendRow는 '10:00'을 시각 값으로 바꿔 버리므로 텍스트 서식을 먼저 걸고 씀
-    const sh = sheet_(SHEET_BOOKINGS);
-    sh.getRange(sh.getLastRow() + 1, 1, 1, 8).setNumberFormat('@')
-      .setValues([[id, nowStr_(), date, times.join(','), name, phoneFmt, memo, '접수']]);
-    clearPublicCache_();
+  times.sort();
+  const id = Utilities.getUuid().slice(0, 8);
+  const phoneFmt = phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+  const msg = '📅 새 상담예약 (전화 요청)\n' +
+    '날짜: ' + prettyDate_(date) + '\n' +
+    '통화 희망: ' + hourRanges_(times) + '\n' +
+    '이름: ' + name + '\n' +
+    '연락처: ' + phoneFmt + (memo ? '\n내용: ' + memo : '');
 
-    const msg = '📅 새 상담예약 (전화 요청)\n' +
-      '날짜: ' + prettyDate_(date) + '\n' +
-      '통화 희망: ' + hourRanges_(times) + '\n' +
-      '이름: ' + name + '\n' +
-      '연락처: ' + phoneFmt + (memo ? '\n내용: ' + memo : '');
-    try { kakaoSend_(msg); } catch (err) { console.error('카카오 알림 실패', err); }
-    return { ok: true };
-  } finally {
-    lock.releaseLock();
-  }
+  // 1) 카톡 알림을 먼저 보낸다 (시트 저장이 막혀도 사장님은 알림을 받도록)
+  let kakaoOk = false;
+  try { kakaoSend_(msg); kakaoOk = true; } catch (err) { console.error('카카오 알림 실패', err); }
+
+  // 2) 시트 기록 (구글 저장 공간이 꽉 차면 실패할 수 있음 → 실패해도 접수는 성공 처리)
+  let sheetOk = false;
+  try {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      // appendRow는 '10:00'을 시각 값으로 바꿔 버리므로 텍스트 서식을 먼저 걸고 씀
+      const sh = sheet_(SHEET_BOOKINGS);
+      sh.getRange(sh.getLastRow() + 1, 1, 1, 8).setNumberFormat('@')
+        .setValues([[id, nowStr_(), date, times.join(','), name, phoneFmt, memo, '접수']]);
+      SpreadsheetApp.flush(); // 저장 오류(용량 부족 등)를 여기서 잡히게 함 — 안 하면 함수가 끝난 뒤 터져서 응답 전체가 실패함
+      clearPublicCache_();
+      sheetOk = true;
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (err) { console.error('시트 기록 실패', err); }
+
+  if (!kakaoOk && !sheetOk) return { ok: false, error: '잠시 접수가 안 돼요. 010-7574-8586 으로 전화 주세요' };
+  return { ok: true, kakao: kakaoOk, sheet: sheetOk };
 }
 
 // 취소되지 않은 예약이 잡은 "날짜 시간" 묶음
