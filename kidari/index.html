@@ -269,7 +269,7 @@ document.getElementById("qf").addEventListener("submit",function(e){
     fetch(KAKAO_API,{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){
       if(d.ok){$("bkForm").innerHTML='<div class="done"><b>✅ 상담 예약이 접수되었어요</b>'+pretty(body.date)+" "+times.join(", ")+'<br>남겨 주신 시간에 최대한 맞춰서 전화드리겠습니다.<br><span style="color:var(--sub);font-size:14px">급하시면 010-7574-8586 으로 전화 주세요.</span></div>';return;}
       msg.textContent=d.error||"잠시 후 다시 시도해 주세요";
-    }).catch(function(){msg.textContent="네트워크 오류예요. 잠시 후 다시 시도하시거나 010-7574-8586 으로 전화 주세요.";})
+    }).catch(function(){var t="[키다리 상담 예약]"+"\n"+"날짜: "+pretty(body.date)+"\n"+"시간: "+times.join(", ")+"\n"+"성함: "+body.name+"\n"+"연락처: "+body.phone+($("bkMemo").value.trim()?NL+"내용: "+$("bkMemo").value.trim():""),mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);if(mob){location.href="sms:01075748586"+(ios?"&":"?")+"body="+encodeURIComponent(t);msg.className="msg";msg.textContent="문자 앱이 열렸어요. 보내기만 누르시면 예약이 접수돼요!";}else{if(navigator.clipboard)navigator.clipboard.writeText(t);msg.textContent="잠시 접수가 안 돼서 예약 내용을 복사했어요. 010-7574-8586 으로 문자 보내 주시거나 전화 주세요.";}})
     .finally(function(){btn.disabled=false;btn.textContent="📅 상담 예약하기";});
   });
 })();
