@@ -23,7 +23,7 @@
       <div>키다리 용달이사<small>DAEGU · LIFT MOVING</small></div>
     </a>
     <nav>
-      <a href="#svc">서비스</a><a href="#price">가격</a><a href="#lift">리프트</a><a href="#gal-sec">작업 사진</a><a href="#faq">자주 묻는 질문</a>
+      <a href="#svc">서비스</a><a href="#price">가격</a><a href="#lift">리프트</a><a href="#gal-sec">작업 사진</a><a href="#faq">자주 묻는 질문</a><a href="#booking">상담 예약</a>
     </nav>
     <a class="btn btn-red" href="tel:01075748586">📞 010-7574-8586</a>
   </div>
@@ -39,6 +39,7 @@
       <div class="cta">
         <a class="btn btn-red" href="tel:01075748586">📞 전화로 바로 상담</a>
         <a class="btn btn-line" href="#quote">✍️ 간편 견적 신청</a>
+        <a class="btn btn-line" href="#booking">📅 상담 예약</a>
       </div>
       <div class="badges"><div>🚚 <b>리프트</b> 장착 1톤</div><div>📦 용달 · 원룸 · 사무실</div><div>📍 대구 지역</div></div>
     </div>
@@ -73,6 +74,23 @@
         <p class="qmsg" id="qmsg"></p>
       </form>
     </div>
+  </div>
+</section>
+
+<section class="bk-sec" id="booking">
+  <div class="wrap">
+    <div class="sec-h rv"><span class="tag">상담 예약</span><h2>편한 시간에 <em>전화드릴게요</em></h2><p>365일 24시간 접수 · 남겨 주시면 사장님 휴대폰으로 바로 알림이 가요</p></div>
+    <form class="bk" id="bkForm" novalidate>
+      <p class="intro">통화 가능한 날짜와 시간을 남겨 주시면<br><b>최대한 시간 맞추어서 전화드리겠습니다.</b></p>
+      <label class="f full">통화 원하는 날짜<select id="bkDate"></select></label>
+      <div class="full"><label class="f">통화 원하는 시간대 <small>(여러 개 선택 가능)</small></label><div id="bkTimes"></div></div>
+      <label class="f">성함<input id="bkName" autocomplete="name" maxlength="20" placeholder="홍길동"></label>
+      <label class="f">연락처<input id="bkPhone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="010-0000-0000"></label>
+      <label class="f full">문의 내용 <small>(선택)</small><textarea id="bkMemo" maxlength="470" placeholder="예) 원룸 이사, 달서구 → 수성구, 냉장고·세탁기 있어요, 3층 엘베 없음"></textarea></label>
+      <input class="hp" id="bkHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" id="bkSubmit">📅 상담 예약하기</button>
+      <p class="msg" id="bkMsg" role="status"></p>
+    </form>
   </div>
 </section>
 
@@ -207,6 +225,54 @@ document.getElementById("qf").addEventListener("submit",function(e){
     else{if(navigator.clipboard)navigator.clipboard.writeText(body);m.textContent="잠시 접수가 안 돼서 내용을 복사했어요. "+"010-7574-8586"+"으로 보내 주시거나 전화 주세요.";}
   });
 });
+// 상담 예약: 링크 페이지와 같은 Apps Script로 접수 → 사장님 카톡 알림
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  if(!$("bkForm")) return;
+  var DAYS=30, LAST_H=20;
+  function kst(){return new Date(Date.now()+9*3600e3);}
+  function ymd(d){return d.toISOString().slice(0,10);}
+  function pretty(d){var p=d.split("-").map(Number);return p[1]+"월 "+p[2]+"일 ("+"일월화수목금토"[new Date(p[0],p[1]-1,p[2]).getDay()]+")";}
+  var now=kst(), start=now.getUTCHours()>=LAST_H?1:0;
+  for(var i=start;i<DAYS;i++){var d=ymd(new Date(now.getTime()+i*864e5)),o=document.createElement("option");o.value=d;o.textContent=pretty(d)+(i===0?" · 오늘":i===1?" · 내일":"");$("bkDate").appendChild(o);}
+  var GROUPS=[["오전",6,12],["오후",12,18],["저녁",18,LAST_H+0.5]];
+  function picked(){return Array.prototype.map.call($("bkTimes").querySelectorAll("input:checked"),function(x){return x.value;});}
+  function renderTimes(){
+    var box=$("bkTimes"), checked=picked(), n=kst(), nowMin=n.getUTCHours()*60+n.getUTCMinutes(), isToday=$("bkDate").value===ymd(n);
+    box.innerHTML="";
+    GROUPS.forEach(function(g){
+      var t0=document.createElement("p");t0.className="tg";t0.textContent=g[0];
+      var grid=document.createElement("div");grid.className="times";
+      for(var m=g[1]*60;m<g[2]*60;m+=30){
+        var t=(m<600?"0":"")+Math.floor(m/60)+":"+(m%60?"30":"00");
+        var l=document.createElement("label"),c=document.createElement("input"),sp=document.createElement("span");
+        c.type="checkbox";c.value=t;c.disabled=isToday&&m<=nowMin;c.checked=!c.disabled&&checked.indexOf(t)>=0;sp.textContent=t;
+        l.appendChild(c);l.appendChild(sp);grid.appendChild(l);
+      }
+      box.appendChild(t0);box.appendChild(grid);
+    });
+  }
+  renderTimes();
+  $("bkDate").addEventListener("change",renderTimes);
+  $("bkPhone").addEventListener("input",function(e){
+    var n=e.target.value.replace(/[^0-9]/g,"").slice(0,11);
+    e.target.value=n.length<4?n:n.length<8?n.slice(0,3)+"-"+n.slice(3):n.slice(0,3)+"-"+n.slice(3,n.length-4)+"-"+n.slice(-4);
+  });
+  $("bkForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var msg=$("bkMsg"), times=picked();
+    var body={action:"book",date:$("bkDate").value,times:times,name:$("bkName").value.trim(),phone:$("bkPhone").value,hp:$("bkHp").value,memo:("[홈페이지] "+$("bkMemo").value.trim()).slice(0,500)};
+    var err=!body.date?"날짜를 골라 주세요":!times.length?"시간대를 1개 이상 골라 주세요":!body.name?"성함을 적어 주세요":!/^01[0-9]{8,9}$/.test(body.phone.replace(/[^0-9]/g,""))?"휴대폰 번호를 확인해 주세요":"";
+    msg.className="msg err";msg.textContent=err;
+    if(err) return;
+    var btn=$("bkSubmit");btn.disabled=true;btn.textContent="보내는 중…";msg.textContent="";
+    fetch(KAKAO_API,{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){
+      if(d.ok){$("bkForm").innerHTML='<div class="done"><b>✅ 상담 예약이 접수되었어요</b>'+pretty(body.date)+" "+times.join(", ")+'<br>남겨 주신 시간에 최대한 맞춰서 전화드리겠습니다.<br><span style="color:var(--sub);font-size:14px">급하시면 010-7574-8586 으로 전화 주세요.</span></div>';return;}
+      msg.textContent=d.error||"잠시 후 다시 시도해 주세요";
+    }).catch(function(){msg.textContent="네트워크 오류예요. 잠시 후 다시 시도하시거나 010-7574-8586 으로 전화 주세요.";})
+    .finally(function(){btn.disabled=false;btn.textContent="📅 상담 예약하기";});
+  });
+})();
 document.querySelectorAll(".fq button").forEach(function(b){b.addEventListener("click",function(){b.parentNode.classList.toggle("on");});});
 var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target);}});},{threshold:.12});
 document.querySelectorAll(".rv").forEach(function(el){io.observe(el);});

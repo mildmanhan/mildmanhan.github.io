@@ -177,3 +177,31 @@ footer b{color:#fff}
 .rv-sum{text-align:center;margin-top:-26px;margin-bottom:30px;color:var(--navy);font-weight:800}
 @media (max-width:1024px){.rvw{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.rvw{grid-template-columns:1fr}.pr{flex-direction:column;align-items:flex-start}}
+/* 상담 예약 (전화 요청) — 접수되면 사장님 카톡으로 알림 */
+.bk-sec{padding:70px 0 20px}
+.bk{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+.bk .full{grid-column:1/-1}
+.bk label.f{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:800;color:var(--navy)}
+.bk label.f small{font-weight:500;color:var(--sub)}
+.bk select,.bk input,.bk textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--sky-l);border:1px solid var(--line);border-radius:12px;padding:12px 13px;width:100%;outline:none}
+.bk select:focus,.bk input:focus,.bk textarea:focus{border-color:var(--sky)}
+.bk textarea{min-height:80px;resize:vertical}
+.bk .tg{font-size:12px;font-weight:800;color:var(--sub);margin:10px 2px 6px}
+.bk .times{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.bk .times label{position:relative}
+.bk .times input{position:absolute;opacity:0;pointer-events:none}
+.bk .times span{display:block;text-align:center;padding:9px 0;border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:700;background:#fff;cursor:pointer}
+.bk .times input:checked+span{background:var(--navy);border-color:var(--navy);color:#fff}
+.bk .times input:disabled+span{color:#B8BFCC;background:#F4F6FA;text-decoration:line-through;cursor:default}
+.bk .times input:focus-visible+span{outline:2px solid var(--sky);outline-offset:1px}
+.bk .intro{grid-column:1/-1;text-align:center;color:var(--sub);background:var(--sky-l);border-radius:14px;padding:14px}
+.bk .intro b{color:var(--navy)}
+.bk button{grid-column:1/-1;border:0;border-radius:14px;padding:16px;font:inherit;font-size:17px;font-weight:900;background:var(--red);color:#fff;cursor:pointer}
+.bk button:disabled{opacity:.5;cursor:default}
+.bk .msg{grid-column:1/-1;text-align:center;font-weight:700;min-height:1em}
+.bk .msg.err{color:var(--red)}
+.bk .done{grid-column:1/-1;text-align:center;padding:20px 4px;line-height:1.7}
+.bk .done b{display:block;font-size:20px;color:var(--navy);margin-bottom:6px}
+.bk .hp{position:absolute;left:-9999px}
+.bk div > label.f{display:block}
+@media (max-width:760px){.bk{grid-template-columns:1fr;padding:20px}.bk .times{grid-template-columns:repeat(4,1fr)}}
