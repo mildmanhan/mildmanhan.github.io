@@ -198,32 +198,27 @@
 var ROLLS=["리프트로 번쩍!","꼼꼼하게 쏙!","친절하게 척!"], TEL="01075748586", KAKAO_API="https://script.google.com/macros/s/AKfycbwp2mm_uhBgMAa3tAqgAfDQtO-pMELKEvJvrkyTAoTI4IBw6UydvPGJ-hlHBa7BilMA/exec";
 (function(){var i=0,el=document.getElementById("roll");if(ROLLS.length>1)setInterval(function(){i=(i+1)%ROLLS.length;el.innerHTML="<span></span>";el.firstChild.textContent=ROLLS[i];},2400);})();
 document.querySelectorAll("[data-kind]").forEach(function(a){a.addEventListener("click",function(){var s=document.querySelector("select[name=kind]");s.value=a.dataset.kind;});});
-// 간편 견적: 관리자 페이지에 저장하고, 휴대폰이면 문자 앱도 열어 사장님께 바로 보낸다
+// 간편 견적: 누르면 바로 문자로 보낸다 (예전과 같음). 카톡 알림·관리자 저장은 뒤에서 조용히 함께 보냄
+function kdBeacon(u,o,j){try{var b=new Blob([JSON.stringify(o)],{type:j?"application/json":"text/plain"});if(navigator.sendBeacon&&navigator.sendBeacon(u,b))return;}catch(x){}try{fetch(u,{method:"POST",body:JSON.stringify(o),keepalive:true,headers:j?{"Content-Type":"application/json"}:{}});}catch(x){}}
+function kdSms(t,m,done){
+  var ios=/iPhone|iPad|iPod/i.test(navigator.userAgent), mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if(mobile){location.href="sms:01075748586"+(ios?"&":"?")+"body="+encodeURIComponent(t);m.textContent="문자 앱이 열렸어요. 보내기만 누르시면 돼요!";}
+  else{if(navigator.clipboard)navigator.clipboard.writeText(t);m.textContent="컴퓨터에서는 문자를 바로 보낼 수 없어 내용을 복사했어요. 010-7574-8586으로 보내 주시거나 전화 주세요.";}
+}
 document.getElementById("qf").addEventListener("submit",function(e){
   e.preventDefault();
   var f=e.target, m=document.getElementById("qmsg"), v=function(n){return (f[n].value||"").trim();};
   if(!v("phone")){m.textContent="연락처를 적어 주세요.";f.phone.focus();return;}
-  if(!f.ok.checked){m.textContent="개인정보를 보내는 데 동의해 주세요.";return;}
-  var data={kind:v("kind"),date:v("date"),name:v("name"),from:v("from"),to:v("to"),phone:v("phone"),memo:v("memo"),website:v("website")};
-  var body="[키다리 용달이사 견적 문의]\n종류: "+data.kind+"\n날짜: "+(data.date||"미정")+"\n출발: "+(data.from||"-")+"\n도착: "+(data.to||"-")+"\n짐: "+(data.memo||"-")+"\n성함: "+(data.name||"-")+"\n연락처: "+data.phone;
-  var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent), ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);
-  m.textContent="보내는 중…";
-  if(data.website){m.textContent="견적 요청이 접수됐어요!";return;}
-  // 링크 페이지 상담 예약과 같은 Apps Script로 보내서 사장님 카톡에 바로 알림이 가게 한다 (카카오 인증은 그쪽에 이미 되어 있음)
-  var d=new Date(), today=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2), hours=[];
-  for(var h=6;h<=20;h++)hours.push(("0"+h).slice(-2)+":00");
-  var kmemo="[홈페이지 견적] "+data.kind+" / 이사 날짜: "+(data.date||"미정")+" / 출발: "+(data.from||"-")+" → 도착: "+(data.to||"-")+" / 짐: "+(data.memo||"-");
-  var kakao=fetch(KAKAO_API,{method:"POST",body:JSON.stringify({action:"book",date:today,times:hours,name:data.name||"홈페이지 손님",phone:data.phone,memo:kmemo.slice(0,500),hp:""})}).then(function(r){return r.json()}).then(function(r){return !!r.ok}).catch(function(){return false});
-  var save=fetch("/api/quote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}).then(function(r){return r.json()}).then(function(r){return !!r.ok}).catch(function(){return false});
-  Promise.all([kakao,save]).then(function(r){
-    if(!r[0]&&!r[1]) throw new Error("실패");
-    f.reset();
-    if(mobile){m.textContent="견적 요청이 접수됐어요! 문자 앱도 열어 드릴게요. 보내기를 누르시면 더 빨리 연락드려요.";setTimeout(function(){location.href="sms:"+TEL+(ios?"&":"?")+"body="+encodeURIComponent(body);},900);}
-    else m.textContent="견적 요청이 접수됐어요! 확인하는 대로 "+(data.phone)+"(으)로 연락드릴게요.";
-  }).catch(function(){
-    if(mobile){location.href="sms:"+TEL+(ios?"&":"?")+"body="+encodeURIComponent(body);m.textContent="문자 앱이 열렸어요. 보내기만 누르시면 돼요!";}
-    else{if(navigator.clipboard)navigator.clipboard.writeText(body);m.textContent="잠시 접수가 안 돼서 내용을 복사했어요. "+"010-7574-8586"+"으로 보내 주시거나 전화 주세요.";}
-  });
+  if(!f.ok.checked){m.textContent="문자로 보내는 데 동의해 주세요.";return;}
+  var body="[키다리 용달이사 견적 문의]\n종류: "+v("kind")+"\n날짜: "+(v("date")||"미정")+"\n출발: "+(v("from")||"-")+"\n도착: "+(v("to")||"-")+"\n짐: "+(v("memo")||"-")+"\n성함: "+(v("name")||"-")+"\n연락처: "+v("phone");
+  if(!(f.website&&f.website.value)){
+    var d=new Date(), today=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2), hours=[];
+    for(var h=6;h<=20;h++)hours.push(("0"+h).slice(-2)+":00");
+    var kmemo="[홈페이지 견적] "+v("kind")+" / 이사 날짜: "+(v("date")||"미정")+" / 출발: "+(v("from")||"-")+" → 도착: "+(v("to")||"-")+" / 짐: "+(v("memo")||"-");
+    kdBeacon(KAKAO_API,{action:"book",date:today,times:hours,name:v("name")||"홈페이지 손님",phone:v("phone"),memo:kmemo.slice(0,500),hp:""},false);
+    kdBeacon("/api/quote",{kind:v("kind"),date:v("date"),name:v("name"),from:v("from"),to:v("to"),phone:v("phone"),memo:v("memo"),website:""},true);
+  }
+  kdSms(body,m);
 });
 // 상담 예약: 링크 페이지와 같은 Apps Script로 접수 → 사장님 카톡 알림
 (function(){
@@ -260,17 +255,15 @@ document.getElementById("qf").addEventListener("submit",function(e){
   });
   $("bkForm").addEventListener("submit",function(e){
     e.preventDefault();
-    var msg=$("bkMsg"), times=picked();
-    var body={action:"book",date:$("bkDate").value,times:times,name:$("bkName").value.trim(),phone:$("bkPhone").value,hp:$("bkHp").value,memo:("[홈페이지] "+$("bkMemo").value.trim()).slice(0,500)};
+    var msg=$("bkMsg"), times=picked(), memo=$("bkMemo").value.trim();
+    var body={action:"book",date:$("bkDate").value,times:times,name:$("bkName").value.trim(),phone:$("bkPhone").value,hp:$("bkHp").value,memo:("[홈페이지] "+memo).slice(0,500)};
     var err=!body.date?"날짜를 골라 주세요":!times.length?"시간대를 1개 이상 골라 주세요":!body.name?"성함을 적어 주세요":!/^01[0-9]{8,9}$/.test(body.phone.replace(/[^0-9]/g,""))?"휴대폰 번호를 확인해 주세요":"";
     msg.className="msg err";msg.textContent=err;
     if(err) return;
-    var btn=$("bkSubmit");btn.disabled=true;btn.textContent="보내는 중…";msg.textContent="";
-    fetch(KAKAO_API,{method:"POST",body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(d){
-      if(d.ok){$("bkForm").innerHTML='<div class="done"><b>✅ 상담 예약이 접수되었어요</b>'+pretty(body.date)+" "+times.join(", ")+'<br>남겨 주신 시간에 최대한 맞춰서 전화드리겠습니다.<br><span style="color:var(--sub);font-size:14px">급하시면 010-7574-8586 으로 전화 주세요.</span></div>';return;}
-      msg.textContent=d.error||"잠시 후 다시 시도해 주세요";
-    }).catch(function(){var t="[키다리 상담 예약]"+"\n"+"날짜: "+pretty(body.date)+"\n"+"시간: "+times.join(", ")+"\n"+"성함: "+body.name+"\n"+"연락처: "+body.phone+($("bkMemo").value.trim()?NL+"내용: "+$("bkMemo").value.trim():""),mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),ios=/iPhone|iPad|iPod/i.test(navigator.userAgent);if(mob){location.href="sms:01075748586"+(ios?"&":"?")+"body="+encodeURIComponent(t);msg.className="msg";msg.textContent="문자 앱이 열렸어요. 보내기만 누르시면 예약이 접수돼요!";}else{if(navigator.clipboard)navigator.clipboard.writeText(t);msg.textContent="잠시 접수가 안 돼서 예약 내용을 복사했어요. 010-7574-8586 으로 문자 보내 주시거나 전화 주세요.";}})
-    .finally(function(){btn.disabled=false;btn.textContent="📅 상담 예약하기";});
+    if(!body.hp) kdBeacon(KAKAO_API,body,false);
+    var t="[키다리 상담 예약]\n통화 날짜: "+pretty(body.date)+"\n통화 시간: "+times.join(", ")+"\n성함: "+body.name+"\n연락처: "+body.phone+(memo?"\n내용: "+memo:"");
+    msg.className="msg";
+    kdSms(t,msg);
   });
 })();
 document.querySelectorAll(".fq button").forEach(function(b){b.addEventListener("click",function(){b.parentNode.classList.toggle("on");});});
